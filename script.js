@@ -108,6 +108,8 @@ if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduc
 
 // Keep the original French copy for reversible, offline translation.
 const arabicCopy = {
+ 'Donner un avis sur Google':'أضف تقييمك على Google',
+ 'Partagez votre expérience avec LITA.':'شارك تجربتك مع ليتا.',
  'Aller au contenu':'الانتقال إلى المحتوى','Accueil':'الرئيسية','À propos':'من نحن','Produits':'المنتجات','Marques':'العلامات التجارية','Contact':'اتصل بنا',
  'Contactez-nous':'تواصل معنا','Lubrifiants &':'زيوت المحركات و','Pièces Automobiles':'قطع غيار السيارات',
  'Votre partenaire pour l’entretien':'شريككم في صيانة','et la performance de votre véhicule.':'سيارتكم وتحسين أدائها.',
