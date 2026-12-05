@@ -86,7 +86,7 @@ const references = [
  ['Motul Specific 0W-20','motul-specific'],
  ['Bardahl OptiBlue','bardahl-optiblue']
 ];
-document.querySelector('#reference-grid').innerHTML = references.map(([name,file]) => `<a class="reference-card reveal" href="${WHATSAPP_URL}?text=${encodeURIComponent(`Bonjour LITA Distribution & Service, je souhaite connaître le prix et la disponibilité du produit suivant : ${name}. Merci.`)}" target="_blank" rel="noopener noreferrer"><img src="assets/${file}-720.webp" srcset="assets/${file}-360.webp 360w, assets/${file}-720.webp 720w" sizes="(max-width: 760px) 44vw, (max-width: 1050px) 30vw, 370px" alt="${name} — photo originale du magasin" width="720" height="960" loading="lazy"><div><h3>${name}</h3><span>Demander sur WhatsApp</span></div></a>`).join('');
+
 const brands=[['TotalEnergies','total','TotalEnergies'],['Motul','motul','MOTUL'],['Liqui Moly','liqui','LIQUI<b>MOLY</b>'],['Castrol','castrol','Castrol'],['WIX Filters','wix','WIX'],['Motrio','motrio','MOTRIO'],['Bardahl','bardahl','BARDAHL']];
 document.querySelector('#brand-grid').innerHTML=brands.map(([name,file,word])=>`<div class="brand-card" aria-label="${name}"><img src="assets/brand-${file}.png" alt="${name}"></div>`).join('');
 const socials=[['Facebook','facebook','https://www.facebook.com/share/1Eixpi8eWi/'],['Instagram','instagram','https://www.instagram.com/litadistribution.s.ltd?dlrf=MWtncXk0YzdlNjRxMQ=='],['LinkedIn','linkedin','https://www.linkedin.com/in/lita-distribution-s-ltd-71011126a?utm_source=share_via&utm_content=profile&utm_medium=member_android'],['TikTok','tiktok','https://www.tiktok.com/@litadistributione?_r=1&_t=ZS-9AW7beGeuyi']];
@@ -106,8 +106,87 @@ document.addEventListener('click',e=>{if(!e.target.closest('.header'))closeMenu(
 window.matchMedia('(min-width:761px)').addEventListener('change',e=>{if(e.matches)closeMenu();});
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.body.classList.add('js-motion');const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target);}}),{threshold:.08});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));}
 
+// Product requests open a compact multi-item order form.
+const orderDialog = document.querySelector('.order-dialog');
+const orderLineIcon = path => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+orderDialog.querySelector('.order-cart').innerHTML = orderLineIcon('<path d="M2 3h3l3 12h11l3-9H6M9 19h.01M18 19h.01"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>');
+orderDialog.querySelector('.order-subtitle>span').innerHTML = orderLineIcon('<path d="M1 5h13v12H1zm13 5h5l4 5v2h-9"/><circle cx="5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>');
+orderDialog.querySelector('.order-address-title>span').innerHTML = icon('pin');
+const orderItems = document.querySelector('#order-items');
+const orderCatalog = [
+ ['Huiles et lubrifiants', ['Huile moteur 0W-20','Huile moteur 0W-30','Huile moteur 5W-20','Huile moteur 5W-30','Huile moteur 5W-40','Huile moteur 10W-40','Huile moteur 15W-40','Huile moteur 20W-50','Huile moteur moto 2T','Huile moteur moto 4T','Huile de boîte manuelle','Huile de boîte automatique / ATF','Huile de transmission CVT / DCT','Huile de pont / différentiel','Huile de direction assistée','Huile hydraulique','Graisse automobile']],
+ ['Filtres', ['Filtre à huile','Filtre à air','Filtre à carburant / gasoil','Filtre à essence','Filtre habitacle / pollen','Filtre de boîte automatique']],
+ ['Liquides et additifs', ['Liquide de refroidissement','Antigel','AdBlue','Liquide de frein DOT 3','Liquide de frein DOT 4','Liquide de frein DOT 5.1','Lave-glace','Nettoyant injecteurs diesel','Nettoyant injecteurs essence','Nettoyant circuit carburant','Nettoyant moteur avant vidange','Additif huile moteur','Traitement anti-fuite huile','Nettoyant FAP / DPF','Nettoyant vanne EGR','Nettoyant turbo','Anti-fuite radiateur']],
+ ['Freinage', ['Disques de frein','Plaquettes de frein','Tambours de frein','Mâchoires de frein','Capteur d’usure de frein','Flexible de frein','Étrier de frein','Cylindre de roue','Maître-cylindre de frein']],
+ ['Moteur et transmission', ['Bougies d’allumage','Bougies de préchauffage','Bobine d’allumage','Courroie de distribution','Kit de distribution','Courroie accessoires','Galet tendeur','Pompe à eau','Thermostat','Joint de vidange','Bouchon de vidange','Joint de cache-culbuteurs','Support moteur','Kit embrayage','Butée d’embrayage','Soufflet de cardan','Cardan']],
+ ['Suspension et direction', ['Amortisseurs','Coupelles d’amortisseur','Ressorts de suspension','Triangles de suspension','Rotules de suspension','Rotules de direction','Biellettes de barre stabilisatrice','Silentblocs','Roulements de roue','Moyeux de roue']],
+ ['Électricité et accessoires', ['Batterie automobile','Ampoules de phare','Ampoules de signalisation','Fusibles','Relais','Balais d’essuie-glace','Pompe lave-glace','Capteurs moteur']],
+ ['Entretien', ['Nettoyant freins','Dégraissant moteur','Dégrippant / lubrifiant multifonction','Nettoyant contacts électriques','Nettoyant climatisation','Nettoyant intérieur','Shampoing carrosserie','Nettoyant jantes','Chiffons microfibres']],
+ ['Sélection LITA', [...categories.map(item => item[0]), ...references.map(item => item[0])]]
+];
+const orderProducts = [...new Set(orderCatalog.flatMap(([,products]) => products))];
+const orderOptions = orderCatalog.map(([group,products]) => `<optgroup label="${group}">${products.map(name => `<option value="${orderProducts.indexOf(name)}">${name}</option>`).join('')}</optgroup>`).join('');
+let orderRowId = 0;
+function addOrderItem(product = '') {
+ const id = ++orderRowId;
+ const row = document.createElement('div');
+ row.className = 'order-row';
+ row.innerHTML = `<label class="order-product-label" for="order-product-${id}"><span class="order-sr">Produit</span><select id="order-product-${id}" required><option value="">Choisir un produit</option>${orderOptions}</select></label><div class="order-stepper"><button type="button" data-step="-1" aria-label="Diminuer la quantité">−</button><label for="order-quantity-${id}" class="order-sr">Quantité</label><input id="order-quantity-${id}" type="number" min="1" max="999" step="1" value="1" required inputmode="numeric"><button type="button" data-step="1" aria-label="Augmenter la quantité">+</button></div><button type="button" class="order-remove" aria-label="Supprimer ce produit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>`;
+ const quantity = row.querySelector('input');
+ const syncStepper = () => { row.querySelector('[data-step="-1"]').disabled = Number(quantity.value) <= 1; row.querySelector('[data-step="1"]').disabled = Number(quantity.value) >= 999; };
+ row.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => { quantity.value = String(Math.max(1, Math.min(999, (Number(quantity.value) || 1) + Number(button.dataset.step)))); syncStepper(); }));
+ quantity.addEventListener('input', syncStepper);
+ syncStepper();
+ if (orderProducts.includes(product)) row.querySelector('select').value = String(orderProducts.indexOf(product));
+ row.querySelector('.order-remove').addEventListener('click', () => { if (orderItems.children.length > 1) row.remove(); updateOrderRemoveButtons(); });
+ orderItems.append(row);
+ updateOrderRemoveButtons();
+ return row;
+}
+function updateOrderRemoveButtons() {
+ orderItems.querySelectorAll('.order-remove').forEach(button => button.disabled = orderItems.children.length === 1);
+}
+function openOrder(product = '') {
+ if (!orderItems.children.length) addOrderItem(product);
+ else if (product) {
+  const existing = [...orderItems.querySelectorAll('select')].find(select => orderProducts[Number(select.value)] === product && select.value !== '');
+  if (!existing) { const empty = [...orderItems.querySelectorAll('select')].find(select => select.value === ''); if (empty) empty.value = String(orderProducts.indexOf(product)); else addOrderItem(product); }
+ }
+ orderDialog.showModal();
+ document.body.classList.add('order-open');
+}
+document.querySelectorAll('[data-order]').forEach(button => button.addEventListener('click', () => openOrder()));
+document.querySelectorAll('.product-card,.reference-card').forEach((card,index) => {
+ const product = index < categories.length ? categories[index][0] : references[index - categories.length][0];
+ card.addEventListener('click', event => { event.preventDefault(); openOrder(product); });
+});
+
+document.querySelector('.order-add').addEventListener('click', () => addOrderItem().querySelector('select').focus());
+document.querySelector('.order-close').addEventListener('click', () => orderDialog.close());
+orderDialog.addEventListener('close', () => document.body.classList.remove('order-open'));
+orderDialog.addEventListener('click', event => { if (event.target === orderDialog) { const box = orderDialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) orderDialog.close(); } });
+document.querySelector('#order-form').addEventListener('submit', event => {
+ event.preventDefault();
+ const address = document.querySelector('#order-address');
+ address.setCustomValidity(address.value.trim() ? '' : 'Veuillez saisir votre adresse complète.');
+ if (!event.target.reportValidity()) return;
+ const items = [...orderItems.children].map(row => `${orderProducts[Number(row.querySelector('select').value)]} — Quantité : ${row.querySelector('input').value}`);
+ const message = `Bonjour LITA Distribution & Service, je souhaite commander :\n\n${items.map((item,index) => `${index + 1}. ${item}`).join('\n')}\n\nAdresse de livraison :\n${address.value.trim()}\n\nMerci de confirmer les prix, la disponibilité et les frais de livraison.`;
+ window.open(`${WHATSAPP_URL}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+});
+document.querySelector('#order-address').addEventListener('input', event => event.target.setCustomValidity(''));
 // Keep the original French copy for reversible, offline translation.
 const arabicCopy = {
+ 'Commander':'اطلب الآن',
+ 'Livraison partout au Maroc':'التوصيل لجميع أنحاء المغرب',
+ 'Choisissez vos produits et envoyez votre demande sur WhatsApp.':'اختار المنتجات وصيفط الطلب ديالك عبر واتساب.',
+ 'Passer une commande':'اطلب الآن',
+ 'Ajouter un produit':'إضافة منتج',
+ 'Votre commande':'الطلب ديالك',
+ '+ Ajouter un produit':'+ إضافة منتج',
+ 'Adresse complète':'العنوان الكامل',
+ 'Envoyer sur WhatsApp':'إرسال عبر واتساب',
+ 'Prix, disponibilité et frais de livraison à confirmer sur WhatsApp.':'الثمن والتوفر ومصاريف التوصيل كيتأكدو عبر واتساب.',
  'Donner un avis sur Google':'أضف تقييمك على Google',
  'Partagez votre expérience avec LITA.':'شارك تجربتك مع ليتا.',
  'Aller au contenu':'الانتقال إلى المحتوى','Accueil':'الرئيسية','À propos':'من نحن','Produits':'المنتجات','Marques':'العلامات التجارية','Contact':'اتصل بنا',
